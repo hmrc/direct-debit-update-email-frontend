@@ -20,6 +20,7 @@
 @import uk.gov.hmrc.directdebitupdateemailfrontend.messages.Messages
 @import uk.gov.hmrc.directdebitupdateemailfrontend.utils.RequestSupport
 @import uk.gov.hmrc.govukfrontend.views.html.components._
+@import ddUpdateEmail.models.TaxRegime
 @import uk.gov.hmrc.hmrcfrontend.views.html.helpers._
 @import uk.gov.hmrc.govukfrontend.views.html.components.implicits._
 @import views.html.helper.CSPNonce
@@ -43,7 +44,8 @@
         pageTitle: String,
         hasErrors: Boolean = false,
         showBackLink: Boolean = true,
-        backLinkUrlOverride: Option[String] = None
+        backLinkUrlOverride: Option[String] = None,
+        taxRegime: Option[TaxRegime] = None
 )(contentBlock: Html)(implicit request: RequestHeader)
 
 
@@ -100,7 +102,7 @@
  <div class="govuk-!-display-none-print">@hmrcReportTechnicalIssueHelper()</div>
 }
 
- @serviceName = @{ Messages.`Check or change your Direct Debit email address`.show }
+ @serviceName = @{ Messages.`Check or change your Direct Debit email address`(taxRegime).show }
 
  @serviceNameAndTitle = @{ s"$pageTitle - $serviceName" }
 

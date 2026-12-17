@@ -388,8 +388,55 @@ class EmailControllerSpec extends ItSpec {
       error.statusCode shouldBe INTERNAL_SERVER_ERROR
     }
 
+    "must redirect to the given redirectUrl if the verification journey has successfully started for origin=BTA, taxRegime=paye and taxIdType=empref " in {
+      AuthStub.authorise()
+      DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
+        TestData.Journeys.SelectedEmail
+          .journeyJson(origin = "BTA", taxRegime = "paye", taxId = Some(EmpRef("1234567")))
+      )
+      EmailVerificationStub.requestEmailVerification(
+        StartEmailVerificationJourneyResponse.Success(TestData.emailVerificationRedirectUrl)
+      )
+      AuditStub.audit()
+      DirectDebitUpdateEmailBackendStub.updateStartVerificationJourneyResult(
+        TestData.journeyId,
+        TestData.Journeys.EmailVerificationJourneyStarted.journeyJson()
+      )
+
+      val result = controller.requestVerification(TestData.fakeRequestWithAuthorization)
+      status(result) shouldBe SEE_OTHER
+      redirectLocation(result) shouldBe Some(TestData.emailVerificationRedirectUrl)
+
+      EmailVerificationStub.verifyRequestEmailVerification(
+        TestData.selectedEmail,
+        "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
+        "Check or change your Direct Debit email address for Employers' PAYE",
+        "en",
+        "http://localhost:10801"
+      )
+      AuditStub.verifyEventAudited(
+        "EmailVerificationRequested",
+        Json
+          .parse(
+            s"""{
+                 |  "origin": "BTA",
+                 |  "taxType": "paye",
+                 |  "taxId": "1234567",
+                 |  "emailAddress": "${TestData.selectedEmail.value.decryptedValue}",
+                 |  "emailSource": "New",
+                 |  "result": "Ok",
+                 |  "authProviderId": "${TestData.ggCredId.value}"
+                 |}""".stripMargin
+          )
+          .as[JsObject]
+      )
+      DirectDebitUpdateEmailBackendStub.verifyUpdateStartVerificationJourneyResult(
+        TestData.journeyId,
+        StartEmailVerificationJourneyResult.Ok(TestData.emailVerificationRedirectUrl)
+      )
+    }
+
     List(
-      ("BTA", "paye", "empref", EmpRef("1234567")),
       ("BTA", "vatc", "vrn", Vrn("123456")),
       ("EpayeService", "ppt", "zppt", Zppt("12345")),
       ("EpayeService", "zsdl", "zsdl", Zsdl("1234"))
@@ -465,7 +512,7 @@ class EmailControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.bouncedEmail,
         "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
-        "Check or change your Direct Debit email address",
+        "Check or change your Direct Debit email address for Employers' PAYE",
         "en",
         "http://localhost:10801"
       )
@@ -511,7 +558,7 @@ class EmailControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.selectedEmail,
         "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
-        "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol",
+        "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol TWE y Cyflogwr",
         "cy",
         "http://localhost:10801"
       )
@@ -795,7 +842,7 @@ class EmailNotLocalControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.selectedEmail,
         "/accessibility-statement/direct-debit-verify-email",
-        "Check or change your Direct Debit email address",
+        "Check or change your Direct Debit email address for Employers' PAYE",
         "en",
         ""
       )

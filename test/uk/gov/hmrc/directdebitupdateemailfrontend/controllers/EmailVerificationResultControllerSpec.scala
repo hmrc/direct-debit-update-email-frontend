@@ -64,7 +64,7 @@ class EmailVerificationResultControllerSpec extends ItSpec {
       error.message should include("Cannot show email confirmed page when email verification result is 'Locked'")
     }
 
-    "show the page if the email verification result is Verified" in {
+    "show the page if the email verification result is Verified for PAYE" in {
       AuthStub.authorise()
       DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
         TestData.Journeys.ObtainedEmailVerificationResult.journeyJson()
@@ -86,7 +86,7 @@ class EmailVerificationResultControllerSpec extends ItSpec {
       paragraphs.size shouldBe 3
 
       paragraphs(0)
-        .html() shouldBe s"We’ll use <strong>${TestData.selectedEmail.value.decryptedValue}</strong> to contact you about your Direct Debit."
+        .html() shouldBe s"We’ll use <strong>${TestData.selectedEmail.value.decryptedValue}</strong> to contact you about your Employers' PAYE Direct Debit."
       paragraphs(1).text shouldBe "Your email address has not been changed in other government services."
 
       val continueButton = doc.select(".govuk-button")
@@ -95,7 +95,38 @@ class EmailVerificationResultControllerSpec extends ItSpec {
       continueButton.text() shouldBe "Continue"
     }
 
-    "show the page in Welsh" in {
+    "show the page if the email verification result is Verified for CCL" in {
+      AuthStub.authorise()
+      DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
+        TestData.Journeys.ObtainedEmailVerificationResult.journeyJson(taxRegime = "ccl")
+      )
+
+      val request = TestData.fakeRequestWithAuthorization
+      val result  = controller.emailConfirmed(request)
+      status(result) shouldBe OK
+
+      val doc = Jsoup.parse(contentAsString(result))
+      ContentAssertions.commonPageChecks(
+        doc,
+        "Email address verified",
+        None,
+        hasBackLink = false
+      )(request)
+
+      val paragraphs = doc.selectList(".govuk-body")
+      paragraphs.size shouldBe 3
+
+      paragraphs(0)
+        .html() shouldBe s"We’ll use <strong>${TestData.selectedEmail.value.decryptedValue}</strong> to contact you about your Climate Change Levy Direct Debit."
+      paragraphs(1).text shouldBe "Your email address has not been changed in other government services."
+
+      val continueButton = doc.select(".govuk-button")
+      continueButton.attr("role") shouldBe "button"
+      continueButton.attr("href") shouldBe TestData.sjRequest.returnUrl.value
+      continueButton.text() shouldBe "Continue"
+    }
+
+    "show the page in Welsh for PAYE" in {
       AuthStub.authorise()
       DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
         TestData.Journeys.ObtainedEmailVerificationResult.journeyJson()
@@ -119,7 +150,40 @@ class EmailVerificationResultControllerSpec extends ItSpec {
       paragraphs.size shouldBe 3
 
       paragraphs(0)
-        .html() shouldBe s"Byddwn yn defnyddio <strong>${TestData.selectedEmail.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol."
+        .html() shouldBe s"Byddwn yn defnyddio <strong>${TestData.selectedEmail.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol ar gyfer TWE y Cyflogwr."
+      paragraphs(1).text shouldBe "Nid yw’ch e-bost wedi cael ei newid ar gyfer gwasanaethau eraill y llywodraeth."
+
+      val continueButton = doc.select(".govuk-button")
+      continueButton.attr("role") shouldBe "button"
+      continueButton.attr("href") shouldBe TestData.sjRequest.returnUrl.value
+      continueButton.text() shouldBe "Yn eich blaen"
+    }
+
+    "show the page in Welsh for CCL" in {
+      AuthStub.authorise()
+      DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
+        TestData.Journeys.ObtainedEmailVerificationResult.journeyJson(taxRegime = "ccl")
+      )
+
+      val request = TestData.fakeRequestWithAuthorization.withLang(Language.Welsh)
+      val result  = controller.emailConfirmed(request)
+      status(result) shouldBe OK
+
+      val doc = Jsoup.parse(contentAsString(result))
+
+      ContentAssertions.commonPageChecks(
+        doc,
+        "Cyfeiriad e-bost wedi’i ddilysu",
+        None,
+        hasBackLink = false,
+        language = Language.Welsh
+      )(request)
+
+      val paragraphs = doc.selectList(".govuk-body")
+      paragraphs.size shouldBe 3
+
+      paragraphs(0)
+        .html() shouldBe s"Byddwn yn defnyddio <strong>${TestData.selectedEmail.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol ar gyfer yr Ardoll Newid yn yr Hinsawdd."
       paragraphs(1).text shouldBe "Nid yw’ch e-bost wedi cael ei newid ar gyfer gwasanaethau eraill y llywodraeth."
 
       val continueButton = doc.select(".govuk-button")

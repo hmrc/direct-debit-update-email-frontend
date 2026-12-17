@@ -20,10 +20,24 @@ import ddUpdateEmail.models.{Email, TaxRegime}
 
 object Messages {
 
-  val `Check or change your Direct Debit email address`: Message = Message(
-    english = "Check or change your Direct Debit email address",
-    welsh = "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol"
-  )
+  def `Check or change your Direct Debit email address`(taxRegime: Option[TaxRegime]): Message =
+    taxRegime match {
+      case Some(TaxRegime.Paye) =>
+        Message(
+          english = "Check or change your Direct Debit email address for Employers' PAYE",
+          welsh = "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol TWE y Cyflogwr"
+        )
+      case Some(TaxRegime.Ccl)  =>
+        Message(
+          english = "Check or change your Direct Debit email address for Climate Change Levy",
+          welsh = "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol Ardoll Newid yn yr Hinsawdd"
+        )
+      case _                    =>
+        Message(
+          english = "Check or change your Direct Debit email address",
+          welsh = "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol"
+        )
+    }
 
   val continue: Message = Message(
     english = "Continue",
@@ -195,11 +209,30 @@ object Messages {
       welsh = "Cyfeiriad e-bost wedi’i ddilysu"
     )
 
-    def `We'll use ... to contact you about your Direct debit`(email: Email): Message = Message(
-      english = s"We’ll use <strong>${email.value.decryptedValue}</strong> to contact you about your Direct Debit.",
-      welsh =
-        s"Byddwn yn defnyddio <strong>${email.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol."
-    )
+    def `We'll use ... to contact you about your Direct debit`(email: Email, taxRegime: TaxRegime): Message =
+      taxRegime match {
+        case TaxRegime.Paye =>
+          Message(
+            english =
+              s"We’ll use <strong>${email.value.decryptedValue}</strong> to contact you about your Employers' PAYE Direct Debit.",
+            welsh =
+              s"Byddwn yn defnyddio <strong>${email.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol ar gyfer TWE y Cyflogwr."
+          )
+        case TaxRegime.Ccl  =>
+          Message(
+            english =
+              s"We’ll use <strong>${email.value.decryptedValue}</strong> to contact you about your Climate Change Levy Direct Debit.",
+            welsh =
+              s"Byddwn yn defnyddio <strong>${email.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol ar gyfer yr Ardoll Newid yn yr Hinsawdd."
+          )
+        case _              =>
+          Message(
+            english =
+              s"We’ll use <strong>${email.value.decryptedValue}</strong> to contact you about your Direct Debit.",
+            welsh =
+              s"Byddwn yn defnyddio <strong>${email.value.decryptedValue}</strong> i gysylltu â chi ynghylch eich Debyd Uniongyrchol."
+          )
+      }
 
     val `Your email address has not been changed in other government services`: Message = Message(
       english = "Your email address has not been changed in other government services.",
