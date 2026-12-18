@@ -16,9 +16,9 @@
 
 package uk.gov.hmrc.directdebitupdateemailfrontend.controllers
 
-import ddUpdateEmail.models.{EmailVerificationResult, StartEmailVerificationJourneyResult}
+import ddUpdateEmail.models.{EmailVerificationResult, StartEmailVerificationJourneyResult, TaxRegime}
 import org.jsoup.Jsoup
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import uk.gov.hmrc.directdebitupdateemailfrontend.models.Language
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.DocumentUtils.DocumentOps
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.FakeRequestUtils.FakeRequestOps
@@ -79,7 +79,8 @@ class EmailVerificationResultControllerSpec extends ItSpec {
         doc,
         "Email address verified",
         None,
-        hasBackLink = false
+        hasBackLink = false,
+        taxRegime = Some(TaxRegime.Paye)
       )(request)
 
       val paragraphs = doc.selectList(".govuk-body")
@@ -110,7 +111,8 @@ class EmailVerificationResultControllerSpec extends ItSpec {
         doc,
         "Email address verified",
         None,
-        hasBackLink = false
+        hasBackLink = false,
+        taxRegime = Some(TaxRegime.Ccl)
       )(request)
 
       val paragraphs = doc.selectList(".govuk-body")
@@ -143,7 +145,8 @@ class EmailVerificationResultControllerSpec extends ItSpec {
         "Cyfeiriad e-bost wedi’i ddilysu",
         None,
         hasBackLink = false,
-        language = Language.Welsh
+        language = Language.Welsh,
+        taxRegime = Some(TaxRegime.Paye)
       )(request)
 
       val paragraphs = doc.selectList(".govuk-body")
@@ -176,7 +179,8 @@ class EmailVerificationResultControllerSpec extends ItSpec {
         "Cyfeiriad e-bost wedi’i ddilysu",
         None,
         hasBackLink = false,
-        language = Language.Welsh
+        language = Language.Welsh,
+        taxRegime = Some(TaxRegime.Ccl)
       )(request)
 
       val paragraphs = doc.selectList(".govuk-body")

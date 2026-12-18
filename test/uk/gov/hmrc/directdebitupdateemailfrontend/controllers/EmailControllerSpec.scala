@@ -17,19 +17,19 @@
 package uk.gov.hmrc.directdebitupdateemailfrontend.controllers
 
 import ddUpdateEmail.models.TaxId.{EmpRef, Vrn, Zppt, Zsdl}
-import ddUpdateEmail.models.{Email, EmailVerificationResult, StartEmailVerificationJourneyResult}
+import ddUpdateEmail.models.{Email, EmailVerificationResult, StartEmailVerificationJourneyResult, TaxRegime}
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import paymentsEmailVerification.models.EmailVerificationState.{AlreadyVerified, TooManyDifferentEmailAddresses, TooManyPasscodeAttempts, TooManyPasscodeJourneysStarted}
 import paymentsEmailVerification.models.api.StartEmailVerificationJourneyResponse
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Cookie, Request}
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import uk.gov.hmrc.crypto.Sensitive.SensitiveString
 import uk.gov.hmrc.directdebitupdateemailfrontend.models.Language
-import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.DocumentUtils._
+import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.DocumentUtils.*
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.FakeRequestUtils.FakeRequestOps
-import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.stubs._
+import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.stubs.*
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.testdata.TestData
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.{ContentAssertions, ItSpec}
 import uk.gov.hmrc.http.UpstreamErrorResponse
@@ -44,7 +44,8 @@ class EmailControllerSpec extends ItSpec {
         doc,
         "Check or change your email address",
         Some(routes.EmailController.selectEmailSubmit.url),
-        backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value)
+        backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
+        taxRegime = Some(TaxRegime.Paye)
       )
 
       val paragraphs = doc.selectList("p.govuk-body")
@@ -154,7 +155,8 @@ class EmailControllerSpec extends ItSpec {
         "Gwirio neu newid eich cyfeiriad e-bost",
         Some(routes.EmailController.selectEmailSubmit.url),
         backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
-        language = Language.Welsh
+        language = Language.Welsh,
+        taxRegime = Some(TaxRegime.Paye)
       )(request)
 
       val paragraphs = doc.selectList("p.govuk-body")
@@ -220,7 +222,8 @@ class EmailControllerSpec extends ItSpec {
               Some(routes.EmailController.selectEmailSubmit.url),
               backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
               hasFormError = true,
-              language = lang
+              language = lang,
+              taxRegime = Some(TaxRegime.Paye)
             )(request)
 
             val errorSummary = doc.select(".govuk-error-summary")

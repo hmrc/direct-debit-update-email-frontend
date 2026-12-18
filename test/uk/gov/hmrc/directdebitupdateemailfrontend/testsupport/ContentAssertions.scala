@@ -16,7 +16,8 @@
 
 package uk.gov.hmrc.directdebitupdateemailfrontend.testsupport
 
-import cats.syntax.eq._
+import cats.syntax.eq.*
+import ddUpdateEmail.models.TaxRegime
 import org.jsoup.nodes.{Document, Element}
 import org.jsoup.select.Elements
 import org.scalatest.Assertion
@@ -24,7 +25,7 @@ import play.api.mvc.Request
 import uk.gov.hmrc.directdebitupdateemailfrontend.models.Language
 
 import scala.annotation.nowarn
-import scala.jdk.CollectionConverters._
+import scala.jdk.CollectionConverters.*
 
 object ContentAssertions extends RichMatchers {
 
@@ -73,7 +74,8 @@ object ContentAssertions extends RichMatchers {
     language:            Language = Language.English,
     backLinkOverrideUrl: Option[String] = None,
     hasBackLink:         Boolean = true,
-    hasSignOutLink:      Boolean = true
+    hasSignOutLink:      Boolean = true,
+    taxRegime:           Option[TaxRegime] = None
   )(implicit request: Request[_]): Unit = {
     val titlePrefix = if (hasFormError) {
       language match {
@@ -83,8 +85,21 @@ object ContentAssertions extends RichMatchers {
     } else ""
 
     val expectedServiceName = language match {
-      case Language.English => "Check or change your Direct Debit email address"
-      case Language.Welsh   => "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol"
+      case Language.English =>
+        taxRegime match {
+          case Some(TaxRegime.Ccl)  => "Check or change your Direct Debit email address for Climate Change Levy"
+          case Some(TaxRegime.Paye) => "Check or change your Direct Debit email address for Employers' PAYE"
+          case _                    => "Check or change your Direct Debit email address"
+        }
+      case Language.Welsh   =>
+        taxRegime match {
+          case Some(TaxRegime.Ccl)  =>
+            "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol Ardoll Newid yn yr Hinsawdd"
+          case Some(TaxRegime.Paye) =>
+            "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol TWE y Cyflogwr"
+          case _                    => "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol"
+        }
+
     }
 
     page.title() shouldBe s"$titlePrefix$expectedH1 - $expectedServiceName - GOV.UK"

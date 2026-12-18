@@ -33,7 +33,7 @@ requestSupport: RequestSupport
 
 @title = @{Messages.EmailConfirmed.`Email address verified`.show}
 
-@layout(pageTitle = title, showBackLink = false) {
+@layout(pageTitle = title, showBackLink = false, taxRegime = Some(taxRegime)) {
 
     <h1 class="govuk-heading-xl">@title</h1>
 
