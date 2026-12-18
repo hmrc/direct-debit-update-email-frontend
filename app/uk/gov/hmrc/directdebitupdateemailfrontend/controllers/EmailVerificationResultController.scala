@@ -55,7 +55,7 @@ class EmailVerificationResultController @Inject() (
               case j1: AfterSelectedEmail => j1.selectedEmail
             }
 
-            Ok(emailConfirmedPage(selectedEmail, request.journey.sjRequest.returnUrl))
+            Ok(emailConfirmedPage(selectedEmail, request.journey.sjRequest.returnUrl, request.journey.taxRegime))
 
           case EmailVerificationResult.Locked =>
             Errors.throwServerErrorException(

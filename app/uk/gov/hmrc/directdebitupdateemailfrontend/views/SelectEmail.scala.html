@@ -68,7 +68,7 @@ requestSupport: RequestSupport
     ))
 }
 
-@layout(pageTitle = title, hasErrors = form.hasErrors, backLinkUrlOverride = Some(backUrl.value)) {
+@layout(pageTitle = title, hasErrors = form.hasErrors, backLinkUrlOverride = Some(backUrl.value), taxRegime = Some(taxRegime)) {
     @if(form.errors.nonEmpty) {
         @govukErrorSummary(
             ErrorSummary(errorList = form.errors.map(e =>

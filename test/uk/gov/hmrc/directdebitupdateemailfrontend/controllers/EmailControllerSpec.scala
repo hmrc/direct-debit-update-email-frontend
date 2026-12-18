@@ -17,19 +17,19 @@
 package uk.gov.hmrc.directdebitupdateemailfrontend.controllers
 
 import ddUpdateEmail.models.TaxId.{EmpRef, Vrn, Zppt, Zsdl}
-import ddUpdateEmail.models.{Email, EmailVerificationResult, StartEmailVerificationJourneyResult}
+import ddUpdateEmail.models.{Email, EmailVerificationResult, StartEmailVerificationJourneyResult, TaxRegime}
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Document
 import paymentsEmailVerification.models.EmailVerificationState.{AlreadyVerified, TooManyDifferentEmailAddresses, TooManyPasscodeAttempts, TooManyPasscodeJourneysStarted}
 import paymentsEmailVerification.models.api.StartEmailVerificationJourneyResponse
 import play.api.libs.json.{JsObject, Json}
 import play.api.mvc.{Cookie, Request}
-import play.api.test.Helpers._
+import play.api.test.Helpers.*
 import uk.gov.hmrc.crypto.Sensitive.SensitiveString
 import uk.gov.hmrc.directdebitupdateemailfrontend.models.Language
-import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.DocumentUtils._
+import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.DocumentUtils.*
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.FakeRequestUtils.FakeRequestOps
-import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.stubs._
+import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.stubs.*
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.testdata.TestData
 import uk.gov.hmrc.directdebitupdateemailfrontend.testsupport.{ContentAssertions, ItSpec}
 import uk.gov.hmrc.http.UpstreamErrorResponse
@@ -44,7 +44,8 @@ class EmailControllerSpec extends ItSpec {
         doc,
         "Check or change your email address",
         Some(routes.EmailController.selectEmailSubmit.url),
-        backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value)
+        backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
+        taxRegime = Some(TaxRegime.Paye)
       )
 
       val paragraphs = doc.selectList("p.govuk-body")
@@ -154,7 +155,8 @@ class EmailControllerSpec extends ItSpec {
         "Gwirio neu newid eich cyfeiriad e-bost",
         Some(routes.EmailController.selectEmailSubmit.url),
         backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
-        language = Language.Welsh
+        language = Language.Welsh,
+        taxRegime = Some(TaxRegime.Paye)
       )(request)
 
       val paragraphs = doc.selectList("p.govuk-body")
@@ -220,7 +222,8 @@ class EmailControllerSpec extends ItSpec {
               Some(routes.EmailController.selectEmailSubmit.url),
               backLinkOverrideUrl = Some(TestData.sjRequest.backUrl.value),
               hasFormError = true,
-              language = lang
+              language = lang,
+              taxRegime = Some(TaxRegime.Paye)
             )(request)
 
             val errorSummary = doc.select(".govuk-error-summary")
@@ -388,8 +391,55 @@ class EmailControllerSpec extends ItSpec {
       error.statusCode shouldBe INTERNAL_SERVER_ERROR
     }
 
+    "must redirect to the given redirectUrl if the verification journey has successfully started for origin=BTA, taxRegime=paye and taxIdType=empref " in {
+      AuthStub.authorise()
+      DirectDebitUpdateEmailBackendStub.findByLatestSessionId(
+        TestData.Journeys.SelectedEmail
+          .journeyJson(origin = "BTA", taxRegime = "paye", taxId = Some(EmpRef("1234567")))
+      )
+      EmailVerificationStub.requestEmailVerification(
+        StartEmailVerificationJourneyResponse.Success(TestData.emailVerificationRedirectUrl)
+      )
+      AuditStub.audit()
+      DirectDebitUpdateEmailBackendStub.updateStartVerificationJourneyResult(
+        TestData.journeyId,
+        TestData.Journeys.EmailVerificationJourneyStarted.journeyJson()
+      )
+
+      val result = controller.requestVerification(TestData.fakeRequestWithAuthorization)
+      status(result) shouldBe SEE_OTHER
+      redirectLocation(result) shouldBe Some(TestData.emailVerificationRedirectUrl)
+
+      EmailVerificationStub.verifyRequestEmailVerification(
+        TestData.selectedEmail,
+        "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
+        "Check or change your Direct Debit email address for Employers' PAYE",
+        "en",
+        "http://localhost:10801"
+      )
+      AuditStub.verifyEventAudited(
+        "EmailVerificationRequested",
+        Json
+          .parse(
+            s"""{
+                 |  "origin": "BTA",
+                 |  "taxType": "paye",
+                 |  "taxId": "1234567",
+                 |  "emailAddress": "${TestData.selectedEmail.value.decryptedValue}",
+                 |  "emailSource": "New",
+                 |  "result": "Ok",
+                 |  "authProviderId": "${TestData.ggCredId.value}"
+                 |}""".stripMargin
+          )
+          .as[JsObject]
+      )
+      DirectDebitUpdateEmailBackendStub.verifyUpdateStartVerificationJourneyResult(
+        TestData.journeyId,
+        StartEmailVerificationJourneyResult.Ok(TestData.emailVerificationRedirectUrl)
+      )
+    }
+
     List(
-      ("BTA", "paye", "empref", EmpRef("1234567")),
       ("BTA", "vatc", "vrn", Vrn("123456")),
       ("EpayeService", "ppt", "zppt", Zppt("12345")),
       ("EpayeService", "zsdl", "zsdl", Zsdl("1234"))
@@ -465,7 +515,7 @@ class EmailControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.bouncedEmail,
         "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
-        "Check or change your Direct Debit email address",
+        "Check or change your Direct Debit email address for Employers' PAYE",
         "en",
         "http://localhost:10801"
       )
@@ -511,7 +561,7 @@ class EmailControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.selectedEmail,
         "http://localhost:12346/accessibility-statement/direct-debit-verify-email",
-        "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol",
+        "Gwirio neu newid eich cyfeiriad e-bost ar gyfer Debyd Uniongyrchol TWE y Cyflogwr",
         "cy",
         "http://localhost:10801"
       )
@@ -795,7 +845,7 @@ class EmailNotLocalControllerSpec extends ItSpec {
       EmailVerificationStub.verifyRequestEmailVerification(
         TestData.selectedEmail,
         "/accessibility-statement/direct-debit-verify-email",
-        "Check or change your Direct Debit email address",
+        "Check or change your Direct Debit email address for Employers' PAYE",
         "en",
         ""
       )

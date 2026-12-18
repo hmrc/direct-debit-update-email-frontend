@@ -52,7 +52,7 @@ class EmailVerificationService @Inject() (
       RequestEmailVerification.origin,
       RequestEmailVerification.deskproServiceName,
       RequestEmailVerification.accessibilityStatementUrl,
-      Messages.`Check or change your Direct Debit email address`.show(lang),
+      Messages.`Check or change your Direct Debit email address`(Some(r.journey.taxRegime)).show(lang),
       RequestEmailVerification.emailEntryUrl,
       RequestEmailVerification.emailEntryUrl,
       PaymentsEmailVerificationEmail(email.value.decryptedValue),

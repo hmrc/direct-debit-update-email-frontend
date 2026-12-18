@@ -14,7 +14,7 @@
  * limitations under the License.
  *@
 
-@import ddUpdateEmail.models.{Email, ReturnUrl}
+@import ddUpdateEmail.models.{Email, ReturnUrl, TaxRegime}
 @import play.api.mvc.Request
 @import play.twirl.api.Html
 @import uk.gov.hmrc.directdebitupdateemailfrontend.messages.Messages
@@ -26,18 +26,18 @@ requestSupport: RequestSupport
 )
 
 
-@(email: Email, continueUrl: ReturnUrl)(implicit request: Request[?])
+@(email: Email, continueUrl: ReturnUrl, taxRegime: TaxRegime)(implicit request: Request[?])
 
 @import requestSupport._
 
 
 @title = @{Messages.EmailConfirmed.`Email address verified`.show}
 
-@layout(pageTitle = title, showBackLink = false) {
+@layout(pageTitle = title, showBackLink = false, taxRegime = Some(taxRegime)) {
 
     <h1 class="govuk-heading-xl">@title</h1>
 
-    <p class="govuk-body">@{Html(Messages.EmailConfirmed.`We'll use ... to contact you about your Direct debit`(email).show)}</p>
+    <p class="govuk-body">@{Html(Messages.EmailConfirmed.`We'll use ... to contact you about your Direct debit`(email, taxRegime).show)}</p>
     <p class="govuk-body">@{Messages.EmailConfirmed.`Your email address has not been changed in other government services`.show}</p>
 
     <p class="govuk-body">
